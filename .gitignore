@@ -1,0 +1,22 @@
+# ข้อมูลเสียงและไฟล์ขนาดใหญ่ (ไม่เก็บใน git)
+*.wav
+*.mp3
+*.flac
+*.zip
+*.pt
+*.pth
+*.ckpt
+cv10k/
+cmgan_data/
+demand_16k/
+test1106/
+test_noisy/
+sampled_10000/
+cv-corpus-*/
+checkpoints/
+results/
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
