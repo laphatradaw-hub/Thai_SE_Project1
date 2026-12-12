@@ -1,0 +1,90 @@
+# train_ft.yaml สำหรับชุด Common Voice Thai 10,000 คลิป (train 8,000 / val 1,000)
+# สร้างแบบเดียวกับ cell 13 ในโน้ตบุ๊ก: เอา config/train.yaml ต้นฉบับ แล้วแก้ train / optim / datasets
+# วางไว้ที่ FlowSE/config/train_ft.yaml  แล้วรันจากโฟลเดอร์ FlowSE:
+#   torchrun --nnodes=1 --nproc_per_node=1 --master_addr=localhost --master_port=29525 ./train.py -conf config/train_ft.yaml
+# path ของ scp เป็นแบบสัมพัทธ์ (datalist/cv10k/...) ต้องรันจากโฟลเดอร์ FlowSE และสร้าง scp ด้วย make_scp.py --out_dir datalist/cv10k
+# บรรทัดที่มี [แก้] ต้องเปลี่ยนตามเครื่อง, [เดา] คือค่าที่ผมเลือกเอง
+datasets:
+  dataloader_setting:
+    batch_size: 3000
+    max_samples: 64
+    num_workers: 2   # ค่าเดียวกับ cell B2 (4 เคยทำ RAM เต็มบน Colab)
+    probability:
+      p1: 75
+      p2: 25
+    repeat: 1
+    sample_rate: 16000
+    scale_ranges:
+      -35_to_-15: 1.0
+    snr_ranges:
+      -5_to_0: 0.05
+      0_to_5: 0.3
+      10_to_20: 0.2
+      5_to_10: 0.45
+  train:
+    clean_scp: datalist/cv10k/clean_train.scp
+    regular_noise_scp: datalist/cv10k/noise.scp
+    rir_scp: datalist/cv10k/rir_dummy.scp
+    text_scp: datalist/cv10k/text_empty.json
+  val:
+    clean_scp: datalist/cv10k/clean_val.scp
+    regular_noise_scp: datalist/cv10k/noise.scp
+    rir_scp: datalist/cv10k/rir_dummy.scp
+    text_scp: datalist/cv10k/text_empty.json
+infer:
+  datareader:
+    mix_dir: datalist/test/noisy
+    mix_fs: 16000
+    mix_json: datalist/test/text.json
+  nnet_conf: &id001
+    arch:
+      checkpoint_activations: false
+      conv_layers: 4
+      depth: 22
+      dim: 1024
+      ff_mult: 2
+      heads: 16
+      text_dim: 512
+    audio_drop_prob: 0
+    cond_drop_prob: 0
+    mel_spec:
+      hop_length: 256
+      mel_spec_type: vocos
+      n_fft: 1024
+      n_mel_channels: 100
+      target_sample_rate: 24000
+      win_length: 1024
+    tokenizer: pinyin
+    tokenizer_path: Emilia_ZH_EN_pinyin/vocab.txt
+    vocoder:
+      is_local: true
+      local_path: vocos-mel-24khz
+  save:
+    dir: test_out
+    fs: 16000
+  test:
+    checkpoint: ckpts
+    cond_type: noisy
+    pt_name: best.pt.tar
+    use_cuda: true
+logger:
+  path: null
+  print_freq: 100
+model: *id001
+optim:
+  grad_accumulation_steps: 1
+  gradient_clip: 5.0
+  lr: 7.5e-06
+  max_epoch: 3     # [เดา] จำนวนรอบที่จะฝึก ข้อมูล 8,000 คลิป ใหญ่กว่าเดิม ~2.7 เท่า ต่อรอบจะนานขึ้นตาม
+  warm_up_step: 150
+train:
+  checkpoint: /content/drive/MyDrive/rm/flowse_ft/cv10k   # [แก้] ที่เซฟ checkpoint (บน Windows เช่น C:/flowse_ft/cv10k)
+  early_stop: 5
+  epoch: 14        # = epoch ของ checkpoint ตั้งต้น (11) + max_epoch (3)
+  reload_best_loss: true
+  reset_lr: true
+  resume: /content/drive/MyDrive/flowse_ckpt/best.pt   # [แก้] checkpoint ตั้งต้น (orig, epoch 11). ถ้าจะต่อจาก ft2 ใช้ /content/drive/MyDrive/rm/flowse_ft/ep12_last.pt.tar แล้วตั้ง epoch = 12 + max_epoch
+  rm_stft: false
+  save_period: 1
+  seed: 1234
+  strict: true
