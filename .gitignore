@@ -6,15 +6,15 @@
 *.pt
 *.pth
 *.ckpt
-cv10k/
-cmgan_data/
-demand_16k/
-test1106/
-test_noisy/
-sampled_10000/
+/cv10k/
+/cmgan_data/
+/demand_16k/
+/test1106/
+/test_noisy/
+/sampled_10000/
 cv-corpus-*/
-checkpoints/
-results/
+/checkpoints/
+/results/
 # Python / Jupyter
 __pycache__/
 *.pyc
